@@ -1,0 +1,2812 @@
+import tkinter as tk
+from tkinter import messagebox
+import json
+import os
+import socket
+import winsound
+from datetime import datetime
+
+
+# ============================================================
+# DISCIPLINE: EVOLUTION
+# ЧАСТЬ 1. НАСТРОЙКИ И СИСТЕМА РАНГОВ
+# ============================================================
+
+APP_TITLE = "DISCIPLINE: EVOLUTION"
+
+HOST = "127.0.0.1"
+PORT = 49371
+
+DATA_FILE = os.path.join(
+    os.path.expanduser("~"),
+    "workout_streak.json"
+)
+
+# ============================================================
+# ЦВЕТОВЫЕ ТЕМЫ
+# ============================================================
+
+THEMES = [
+    {
+        "bg": "#10131C",
+        "card": "#1B2130",
+        "border": "#30394C",
+        "text": "#F3F5FA",
+        "muted": "#929DB2",
+        "accent": "#AAB4C2",
+        "button": "#29364A"
+    },
+    {
+        "bg": "#101820",
+        "card": "#192B37",
+        "border": "#315064",
+        "text": "#F3F8FC",
+        "muted": "#91AFC1",
+        "accent": "#63CBEA",
+        "button": "#254455"
+    },
+    {
+        "bg": "#101B19",
+        "card": "#19302A",
+        "border": "#315647",
+        "text": "#F3FAF5",
+        "muted": "#91B5A2",
+        "accent": "#66E6A4",
+        "button": "#254C3D"
+    },
+    {
+        "bg": "#171711",
+        "card": "#292719",
+        "border": "#554B2B",
+        "text": "#FFFBEF",
+        "muted": "#B7AA80",
+        "accent": "#EAC35D",
+        "button": "#4A4025"
+    },
+    {
+        "bg": "#1B1311",
+        "card": "#30201B",
+        "border": "#67402D",
+        "text": "#FFF4EE",
+        "muted": "#C19A85",
+        "accent": "#FF9862",
+        "button": "#563025"
+    },
+    {
+        "bg": "#131222",
+        "card": "#24213B",
+        "border": "#49416F",
+        "text": "#F7F4FF",
+        "muted": "#AAA2C9",
+        "accent": "#B5A0FF",
+        "button": "#373052"
+    },
+    {
+        "bg": "#1B1017",
+        "card": "#321923",
+        "border": "#683044",
+        "text": "#FFF3F5",
+        "muted": "#C69AA7",
+        "accent": "#FF557D",
+        "button": "#542538"
+    },
+    {
+        "bg": "#180F20",
+        "card": "#2B1937",
+        "border": "#57336B",
+        "text": "#FFF5FF",
+        "muted": "#B99BC8",
+        "accent": "#E18AFF",
+        "button": "#482858"
+    },
+    {
+        "bg": "#17130D",
+        "card": "#302719",
+        "border": "#68522B",
+        "text": "#FFFAEC",
+        "muted": "#C7B58A",
+        "accent": "#FFD76A",
+        "button": "#594525"
+    },
+    {
+        "bg": "#0D1722",
+        "card": "#172B3B",
+        "border": "#315773",
+        "text": "#F0F8FF",
+        "muted": "#91B2C9",
+        "accent": "#6DCBFF",
+        "button": "#24445E"
+    },
+    {
+        "bg": "#15101F",
+        "card": "#261B37",
+        "border": "#4E386C",
+        "text": "#FBF5FF",
+        "muted": "#B6A1CB",
+        "accent": "#D1A2FF",
+        "button": "#403057"
+    },
+    {
+        "bg": "#171309",
+        "card": "#302719",
+        "border": "#75602C",
+        "text": "#FFFAE9",
+        "muted": "#CBB987",
+        "accent": "#FFE58A",
+        "button": "#5C4820"
+    }
+]
+
+
+# ============================================================
+# 12 РАНГОВ И 36 ПОДУРОВНЕЙ
+#
+# push_sets  = количество подходов
+# push_reps  = повторения в каждом подходе
+# plank_sets = количество подходов планки
+# plank_sec  = секунды в каждом подходе
+# ============================================================
+
+RANKS = [
+    {
+        "name": "ТАК СЕБЕ",
+        "levels": [
+            (3, 20, 2, 45),
+            (3, 25, 2, 50),
+            (3, 30, 2, 60)
+        ]
+    },
+    {
+        "name": "ИСКРА",
+        "levels": [
+            (3, 35, 2, 65),
+            (3, 40, 2, 70),
+            (3, 45, 2, 75)
+        ]
+    },
+    {
+        "name": "БОЕЦ",
+        "levels": [
+            (4, 35, 2, 80),
+            (4, 40, 2, 85),
+            (4, 45, 2, 90)
+        ]
+    },
+    {
+        "name": "СТРАЖ",
+        "levels": [
+            (4, 45, 2, 95),
+            (4, 50, 2, 100),
+            (4, 55, 2, 105)
+        ]
+    },
+    {
+        "name": "ВЕТЕРАН",
+        "levels": [
+            (5, 45, 2, 110),
+            (5, 50, 2, 115),
+            (5, 55, 2, 120)
+        ]
+    },
+    {
+        "name": "ТИТАН",
+        "levels": [
+            (4, 65, 3, 80),
+            (4, 70, 3, 85),
+            (4, 75, 3, 90)
+        ]
+    },
+    {
+        "name": "БЕРСЕРК",
+        "levels": [
+            (4, 75, 3, 95),
+            (4, 80, 3, 100),
+            (4, 85, 3, 105)
+        ]
+    },
+    {
+        "name": "ДЕМОН",
+        "levels": [
+            (4, 85, 3, 110),
+            (4, 90, 3, 115),
+            (4, 95, 3, 120)
+        ]
+    },
+    {
+        "name": "ЛЕГЕНДА",
+        "levels": [
+            (3, 90, 2, 110),
+            (3, 95, 2, 115),
+            (3, 100, 2, 120)
+        ]
+    },
+    {
+        "name": "ВОЗНЕСЁННЫЙ",
+        "levels": [
+            (4, 80, 3, 120),
+            (4, 90, 3, 120),
+            (4, 100, 3, 120)
+        ]
+    },
+    {
+        "name": "АПЕКС",
+        "levels": [
+            (5, 80, 4, 120),
+            (5, 90, 4, 120),
+            (5, 100, 4, 120)
+        ]
+    },
+    {
+        "name": "ОЛИМП",
+        "levels": [
+            (6, 80, 4, 120),
+            (6, 90, 5, 120),
+            (6, 100, 5, 120)
+        ]
+    }
+]
+
+
+# ============================================================
+# ОБЩЕЕ КОЛИЧЕСТВО СТУПЕНЕЙ
+# ============================================================
+
+TOTAL_LEVELS = sum(
+    len(rank["levels"])
+    for rank in RANKS
+)
+
+
+def get_level_data(rank_index, sublevel_index):
+
+    rank = RANKS[rank_index]
+
+    values = rank["levels"][sublevel_index]
+
+    return {
+        "rank_name": rank["name"],
+        "rank_index": rank_index,
+        "sublevel": sublevel_index + 1,
+        "push_sets": values[0],
+        "push_reps": values[1],
+        "plank_sets": values[2],
+        "plank_sec": values[3]
+    }
+
+
+def get_global_level(rank_index, sublevel_index):
+
+    return rank_index * 3 + sublevel_index + 1
+
+
+# ============================================================
+# ЗАГРУЗКА ДАННЫХ
+# ============================================================
+
+def load_data():
+
+    default_data = {
+        "streak": 0,
+        "rank": 0,
+        "sublevel": 0,
+        "completed_on_level": 0,
+        "next_offer": 3,
+        "offer_declines": 0,
+        "history": [],
+        "best_rank": 0,
+        "best_sublevel": 0
+    }
+
+    if not os.path.exists(DATA_FILE):
+        return default_data
+
+    try:
+
+        with open(
+            DATA_FILE,
+            "r",
+            encoding="utf-8"
+        ) as file:
+
+            old_data = json.load(file)
+
+        # Поддержка старого файла со стриком
+
+        if "rank" not in old_data:
+
+            default_data["streak"] = max(
+                0,
+                int(old_data.get("streak", 0))
+            )
+
+            return default_data
+
+        data = default_data.copy()
+        data.update(old_data)
+
+        data["streak"] = max(
+            0,
+            int(data["streak"])
+        )
+
+        data["rank"] = max(
+            0,
+            min(11, int(data["rank"]))
+        )
+
+        data["sublevel"] = max(
+            0,
+            min(2, int(data["sublevel"]))
+        )
+
+        data["completed_on_level"] = max(
+            0,
+            int(data["completed_on_level"])
+        )
+
+        data["next_offer"] = max(
+            3,
+            int(data["next_offer"])
+        )
+
+        data["offer_declines"] = max(
+            0,
+            int(data["offer_declines"])
+        )
+
+        if not isinstance(data["history"], list):
+            data["history"] = []
+
+        return data
+
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        json.JSONDecodeError
+    ):
+
+        return default_data
+
+
+# ============================================================
+# СОХРАНЕНИЕ ДАННЫХ
+# ============================================================
+
+def save_data(data):
+
+    temp_file = DATA_FILE + ".tmp"
+
+    try:
+
+        with open(
+            temp_file,
+            "w",
+            encoding="utf-8"
+        ) as file:
+
+            json.dump(
+                data,
+                file,
+                ensure_ascii=False,
+                indent=4
+            )
+
+        os.replace(
+            temp_file,
+            DATA_FILE
+        )
+
+        return True
+
+    except OSError:
+
+        try:
+            if os.path.exists(temp_file):
+                os.remove(temp_file)
+        except OSError:
+            pass
+
+        return False
+
+
+# ============================================================
+# ДАТА
+# ============================================================
+
+def current_date():
+
+    return datetime.now().strftime(
+        "%d.%m.%Y %H:%M"
+    )
+
+
+# ============================================================
+# ГЛАВНЫЙ КЛАСС
+# ============================================================
+
+class WorkoutApp:
+
+    def __init__(self, root, lock_socket):
+
+        self.root = root
+        self.lock_socket = lock_socket
+
+        self.data = load_data()
+        self._rpg_prepare_data()
+
+        self.rank_index = self.data["rank"]
+        self.sublevel_index = self.data["sublevel"]
+
+        self.completed_on_level = self.data[
+            "completed_on_level"
+        ]
+
+        self.next_offer = self.data["next_offer"]
+
+        self.streak = self.data["streak"]
+
+        self.completed = False
+        self.closing = False
+
+        self.plank_running = False
+        self.plank_phase = None
+
+        self.timer_id = None
+        self.remaining = 0
+
+        self.push_done = 0
+        self.plank_done = 0
+
+        self.push_buttons = []
+        self.root.configure(bg=BG if False else "#10131C")
+
+        self.root.title(APP_TITLE)
+        self.root.attributes("-fullscreen", True)
+        self.root.attributes("-topmost", True)
+
+        self.root.minsize(650, 430)
+
+        self.apply_theme()
+
+        self.root.bind(
+            "<FocusOut>",
+            self.on_focus_out
+        )
+
+        self.root.protocol(
+            "WM_DELETE_WINDOW",
+            self.close_app
+        )
+
+        self.build_interface()
+
+        self.update_all()
+
+    # ========================================================
+    # ТЕКУЩИЕ ПАРАМЕТРЫ
+    # ========================================================
+
+    def current_level(self):
+
+        return get_level_data(
+            self.rank_index,
+            self.sublevel_index
+        )
+
+    def current_theme(self):
+
+        return THEMES[self.rank_index]
+
+    def save_progress(self):
+
+        self.data["streak"] = self.streak
+        self.data["rank"] = self.rank_index
+        self.data["sublevel"] = self.sublevel_index
+
+        self.data["completed_on_level"] = (
+            self.completed_on_level
+        )
+
+        self.data["next_offer"] = self.next_offer
+
+        return save_data(self.data)
+
+    # ========================================================
+    # ПРИМЕНЕНИЕ ЦВЕТОВОЙ ТЕМЫ
+    # ========================================================
+
+    def apply_theme(self):
+
+        self.theme = self.current_theme()
+
+        self.root.configure(
+            bg=self.theme["bg"]
+        )
+
+    # ========================================================
+    # ЧАСТЬ 2.1 — ВЕРХНЯЯ ПАНЕЛЬ
+    # ========================================================
+
+    def build_interface(self):
+
+        self.main = tk.Frame(
+            self.root,
+            bg=self.theme["bg"]
+        )
+
+        self.main.pack(
+            fill="both",
+            expand=True,
+            padx=20,
+            pady=12
+        )
+
+        # ВЕРХНЯЯ ПАНЕЛЬ
+
+        self.header = tk.Frame(
+            self.main,
+            bg=self.theme["bg"]
+        )
+
+        self.header.pack(
+            fill="x",
+            pady=(0, 8)
+        )
+
+        self.logo_label = tk.Label(
+            self.header,
+            text="DISCIPLINE",
+            font=("Segoe UI", 21, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["bg"]
+        )
+
+        self.logo_label.pack(side="left")
+
+        self.streak_label = tk.Label(
+            self.header,
+            text="СТРИК: 0",
+            font=("Segoe UI", 14, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["bg"]
+        )
+
+        self.streak_label.pack(side="right")
+
+        # БЛОК РАНГА
+
+        self.rank_frame = tk.Frame(
+            self.main,
+            bg=self.theme["card"],
+            highlightbackground=self.theme["border"],
+            highlightthickness=1
+        )
+
+        self.rank_frame.pack(
+            fill="x",
+            pady=(0, 10)
+        )
+
+        self.rank_title = tk.Label(
+            self.rank_frame,
+            text="ТАК СЕБЕ",
+            font=("Segoe UI", 19, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["card"]
+        )
+
+        self.rank_title.pack(pady=(8, 0))
+
+        self.rank_subtitle = tk.Label(
+            self.rank_frame,
+            text="ПОДУРОВЕНЬ 1 / 3",
+            font=("Segoe UI", 10, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["card"]
+        )
+
+        self.rank_subtitle.pack(pady=(2, 4))
+
+        self.rank_progress = tk.Frame(
+            self.rank_frame,
+            bg=self.theme["card"]
+        )
+
+        self.rank_progress.pack(
+            fill="x",
+            padx=35,
+            pady=(2, 7)
+        )
+
+        self.rank_bars = []
+
+        for i in range(3):
+
+            bar = tk.Frame(
+                self.rank_progress,
+                height=7,
+                bg=self.theme["border"]
+            )
+
+            bar.pack(
+                side="left",
+                fill="x",
+                expand=True,
+                padx=3
+            )
+
+            self.rank_bars.append(bar)
+
+        self.rank_description = tk.Label(
+            self.rank_frame,
+            text="",
+            font=("Segoe UI", 9),
+            fg=self.theme["muted"],
+            bg=self.theme["card"]
+        )
+
+        self.rank_description.pack(
+            pady=(0, 8)
+        )
+
+        self.build_rpg_panel()
+        self.build_cards()
+
+    # ========================================================
+    # ЧАСТЬ 2.2 — КАРТОЧКИ УПРАЖНЕНИЙ
+    # ========================================================
+
+    def build_cards(self):
+
+        self.workout_title = tk.Label(
+            self.main,
+            text="СНАЧАЛА ДЕЛО. ПОТОМ ОТДЫХ.",
+            font=("Segoe UI", 14, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["bg"]
+        )
+
+        self.workout_title.pack(
+            pady=(0, 8)
+        )
+
+        self.cards_frame = tk.Frame(
+            self.main,
+            bg=self.theme["bg"]
+        )
+
+        self.cards_frame.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.cards_frame.grid_columnconfigure(
+            0,
+            weight=1,
+            uniform="cards"
+        )
+
+        self.cards_frame.grid_columnconfigure(
+            1,
+            weight=1,
+            uniform="cards"
+        )
+
+        self.cards_frame.grid_rowconfigure(
+            0,
+            weight=1
+        )
+
+        # ЛЕВАЯ КАРТОЧКА
+
+        self.push_card = tk.Frame(
+            self.cards_frame,
+            bg=self.theme["card"],
+            highlightbackground=self.theme["border"],
+            highlightthickness=1
+        )
+
+        self.push_card.grid(
+            row=0,
+            column=0,
+            sticky="nsew",
+            padx=(0, 7)
+        )
+
+        # ПРАВАЯ КАРТОЧКА
+
+        self.plank_card = tk.Frame(
+            self.cards_frame,
+            bg=self.theme["card"],
+            highlightbackground=self.theme["border"],
+            highlightthickness=1
+        )
+
+        self.plank_card.grid(
+            row=0,
+            column=1,
+            sticky="nsew",
+            padx=(7, 0)
+        )
+
+        self.build_pushup_card()
+        self.build_plank_card()
+        self.refresh_push_buttons()
+
+        # НИЖНЯЯ ПАНЕЛЬ
+
+        self.footer = tk.Frame(
+            self.main,
+            bg=self.theme["bg"]
+        )
+
+        self.footer.pack(
+            fill="x",
+            pady=(8, 0)
+        )
+
+        self.progress_label = tk.Label(
+            self.footer,
+            text="Прогресс: 0",
+            font=("Segoe UI", 10, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["bg"]
+        )
+
+        self.progress_label.pack(
+            side="left"
+        )
+
+        self.exit_button = tk.Button(
+            self.footer,
+            text="Подумай, прежде чем уходить!  X",
+            command=self.close_app,
+            font=("Segoe UI", 9, "bold"),
+            bg="#472B35",
+            fg="#FFB2B2",
+            activebackground="#603744",
+            activeforeground="white",
+            relief="flat",
+            padx=10,
+            pady=7,
+            cursor="hand2"
+        )
+
+        self.exit_button.pack(
+            side="right"
+        )
+
+        self.reset_button = tk.Button(
+            self.footer,
+            text="НАЧАТЬ С НУЛЯ",
+            command=self.reset_progress,
+            font=("Segoe UI", 9, "bold"),
+            bg="#49343A",
+            fg="#FFD0D0",
+            activebackground="#70444C",
+            activeforeground="white",
+            relief="flat",
+            padx=10,
+            pady=7,
+            cursor="hand2"
+        )
+
+        self.reset_button.pack(
+            side="right",
+            padx=8
+        )
+
+    # ========================================================
+    # ЧАСТЬ 2.3 — КАРТОЧКА ОТЖИМАНИЙ
+    # ========================================================
+
+    def build_pushup_card(self):
+
+        card = self.push_card
+
+        tk.Label(
+            card,
+            text="01",
+            font=("Segoe UI", 11, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["card"]
+        ).pack(
+            anchor="w",
+            padx=15,
+            pady=(12, 0)
+        )
+
+        tk.Label(
+            card,
+            text="ОТЖИМАНИЯ",
+            font=("Segoe UI", 17, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["card"]
+        ).pack(
+            anchor="w",
+            padx=15
+        )
+
+        self.push_norm_label = tk.Label(
+            card,
+            text="3 подхода по 20",
+            font=("Segoe UI", 10),
+            fg=self.theme["muted"],
+            bg=self.theme["card"]
+        )
+
+        self.push_norm_label.pack(
+            anchor="w",
+            padx=15,
+            pady=(3, 8)
+        )
+
+        self.push_counter = tk.Label(
+            card,
+            text="0 / 3",
+            font=("Segoe UI", 27, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["card"]
+        )
+
+        self.push_counter.pack(pady=3)
+
+        self.push_status = tk.Label(
+            card,
+            text="Выполнено 0 повторений",
+            font=("Segoe UI", 9),
+            fg=self.theme["muted"],
+            bg=self.theme["card"]
+        )
+
+        self.push_status.pack(pady=(0, 8))
+
+        self.push_buttons_frame = tk.Frame(
+            card,
+            bg=self.theme["card"]
+        )
+
+        self.push_buttons_frame.pack(
+            fill="both",
+            expand=True,
+            padx=15,
+            pady=(0, 10)
+        )
+
+        self.push_buttons = []
+
+    # ========================================================
+    # ЧАСТЬ 2.4 — КАРТОЧКА ПЛАНКИ
+    # ========================================================
+
+    def build_plank_card(self):
+
+        card = self.plank_card
+
+        tk.Label(
+            card,
+            text="02",
+            font=("Segoe UI", 11, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["card"]
+        ).pack(
+            anchor="w",
+            padx=15,
+            pady=(12, 0)
+        )
+
+        tk.Label(
+            card,
+            text="ПЛАНКА",
+            font=("Segoe UI", 17, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["card"]
+        ).pack(
+            anchor="w",
+            padx=15
+        )
+
+        self.plank_norm_label = tk.Label(
+            card,
+            text="2 подхода по 60 секунд",
+            font=("Segoe UI", 10),
+            fg=self.theme["muted"],
+            bg=self.theme["card"]
+        )
+
+        self.plank_norm_label.pack(
+            anchor="w",
+            padx=15,
+            pady=(3, 8)
+        )
+
+        self.plank_counter = tk.Label(
+            card,
+            text="0 / 2",
+            font=("Segoe UI", 27, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["card"]
+        )
+
+        self.plank_counter.pack(pady=3)
+
+        self.timer_label = tk.Label(
+            card,
+            text="00:00",
+            font=("Segoe UI", 34, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["card"]
+        )
+
+        self.timer_label.pack(pady=(0, 3))
+
+        self.plank_status = tk.Label(
+            card,
+            text="Готов к первому подходу",
+            font=("Segoe UI", 9),
+            fg=self.theme["muted"],
+            bg=self.theme["card"]
+        )
+
+        self.plank_status.pack(pady=(0, 8))
+
+        self.plank_button = tk.Button(
+            card,
+            text="СТАРТ",
+            command=self.start_plank,
+            font=("Segoe UI", 10, "bold"),
+            bg=self.theme["button"],
+            fg=self.theme["text"],
+            activebackground=self.theme["accent"],
+            activeforeground="#10131C",
+            relief="flat",
+            padx=12,
+            pady=10,
+            cursor="hand2"
+        )
+
+        self.plank_button.pack(
+            fill="x",
+            padx=15,
+            pady=(0, 10)
+        )
+
+    # ========================================================
+    # ЧАСТЬ 2.5 — ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+    # ========================================================
+
+    def update_rank_display(self):
+
+        level = self.current_level()
+
+        self.rank_title.config(
+            text=level["rank_name"]
+        )
+
+        self.rank_subtitle.config(
+            text=(
+                f"ПОДУРОВЕНЬ {self.sublevel_index + 1} / 3"
+                f"  |  LVL "
+                f"{get_global_level(self.rank_index, self.sublevel_index)}"
+            )
+        )
+
+        for i, bar in enumerate(self.rank_bars):
+
+            if i <= self.sublevel_index:
+                bar.config(
+                    bg=self.theme["accent"]
+                )
+            else:
+                bar.config(
+                    bg=self.theme["border"]
+                )
+
+        self.rank_description.config(
+            text=(
+                f"Тренировок на этой ступени: "
+                f"{self.completed_on_level}"
+            )
+        )
+
+        self.push_norm_label.config(
+            text=(
+                f"{level['push_sets']} подхода по "
+                f"{level['push_reps']} повторений"
+            )
+        )
+
+        self.plank_norm_label.config(
+            text=(
+                f"{level['plank_sets']} подхода по "
+                f"{level['plank_sec']} секунд"
+            )
+        )
+
+    # ========================================================
+    # ОБНОВЛЕНИЕ СЧЁТЧИКОВ
+    # ========================================================
+
+    def update_all(self):
+
+        level = self.current_level()
+
+        self.streak_label.config(
+            text=f"СТРИК: {self.streak} 🔥"
+        )
+
+        self.update_rank_display()
+
+        total = (
+            level["push_sets"] +
+            level["plank_sets"]
+        )
+
+        done = (
+            self.push_done +
+            self.plank_done
+        )
+
+        self.progress_label.config(
+            text=f"Выполнено: {done} / {total} подходов"
+        )
+
+        self.push_counter.config(
+            text=f"{self.push_done} / {level['push_sets']}"
+        )
+
+        self.plank_counter.config(
+            text=f"{self.plank_done} / {level['plank_sets']}"
+        )
+
+    # ========================================================
+    # ЧАСТЬ 2.6 — КНОПКИ ОТЖИМАНИЙ
+    # ========================================================
+
+    def refresh_push_buttons(self):
+
+        level = self.current_level()
+
+        required_sets = level["push_sets"]
+
+        for button in self.push_buttons:
+            button.destroy()
+
+        self.push_buttons = []
+
+        for i in range(required_sets):
+
+            if i < self.push_done:
+
+                button_text = f"Подход {i + 1} — ВЫПОЛНЕНО"
+                button_state = "disabled"
+                button_color = "#244D45"
+
+            elif i == self.push_done:
+
+                button_text = f"Подход {i + 1} — ВЫПОЛНЕНО"
+                button_state = "normal"
+                button_color = self.theme["button"]
+
+            else:
+
+                button_text = f"Подход {i + 1} — ЗАВЕРШИТЬ"
+                button_state = "disabled"
+                button_color = self.theme["button"]
+
+            button = tk.Button(
+                self.push_buttons_frame,
+                text=button_text,
+                command=lambda n=i: self.complete_pushup(n),
+                state=button_state,
+                font=("Segoe UI", 9, "bold"),
+                bg=button_color,
+                fg=self.theme["text"],
+                activebackground=self.theme["accent"],
+                activeforeground="#10131C",
+                disabledforeground="#8995A7",
+                relief="flat",
+                padx=7,
+                pady=7,
+                cursor="hand2"
+            )
+
+            button.pack(
+                fill="x",
+                pady=3
+            )
+
+            self.push_buttons.append(button)
+
+        self.push_status.config(
+            text=(
+                f"Выполнено {self.push_done * level['push_reps']} "
+                f"из {level['push_sets'] * level['push_reps']} повторений"
+            )
+        )
+
+    # ========================================================
+    # ЧАСТЬ 3.1 — ОТЖИМАНИЯ
+    # ========================================================
+
+    def complete_pushup(self, index):
+
+        if self.completed or self.closing:
+            return
+
+        if index != self.push_done:
+            return
+
+        level = self.current_level()
+
+        if index >= level["push_sets"]:
+            return
+
+        self.push_done += 1
+
+        winsound.MessageBeep(
+            winsound.MB_OK
+        )
+
+        self.refresh_push_buttons()
+        self.update_all()
+
+        if self.push_done == level["push_sets"]:
+
+            self.push_status.config(
+                text="ВСЕ ПОДХОДЫ ОТЖИМАНИЙ ЗАВЕРШЕНЫ!",
+                fg=self.theme["accent"]
+            )
+
+        self.check_workout_complete()
+
+    # ========================================================
+    # ЧАСТЬ 3.2 — ЗАПУСК ПЛАНКИ
+    # ========================================================
+
+    def start_plank(self):
+
+        if self.completed or self.closing:
+            return
+
+        if self.plank_running:
+            return
+
+        level = self.current_level()
+
+        if self.plank_done >= level["plank_sets"]:
+            return
+
+        self.plank_running = True
+        self.plank_phase = "prepare"
+
+        self.remaining = 5
+        self._rpg_timer_deadline = time.monotonic() + self.remaining
+
+        self.plank_button.config(
+            state="disabled",
+            text="ПОДГОТОВКА...",
+            bg=self.theme["button"]
+        )
+
+        self.plank_status.config(
+            text="Займи правильное положение",
+            fg=self.theme["accent"]
+        )
+
+        self.timer_label.config(
+            text="00:05"
+        )
+
+        self.run_timer()
+
+    # ========================================================
+    # ЧАСТЬ 3.3 — ТАЙМЕР ПЛАНКИ
+    # ========================================================
+
+    def run_timer(self):
+
+        if self.closing:
+            return
+
+        if self.remaining > 0:
+
+            minutes = self.remaining // 60
+            seconds = self.remaining % 60
+
+            self.timer_label.config(
+                text=f"{minutes:02d}:{seconds:02d}"
+            )
+
+            self.remaining -= 1
+
+            self.timer_id = self.root.after(
+                1000,
+                self.run_timer
+            )
+
+            return
+
+        # ПОДГОТОВКА ЗАКОНЧЕНА
+
+        if self.plank_phase == "prepare":
+
+            winsound.MessageBeep(
+                winsound.MB_OK
+            )
+
+            level = self.current_level()
+
+            self.plank_phase = "exercise"
+            self.remaining = level["plank_sec"]
+
+            self.plank_status.config(
+                text="ДЕРЖИ ПЛАНКУ!",
+                fg=self.theme["accent"]
+            )
+
+            self.timer_label.config(
+                text=(
+                    f"{self.remaining // 60:02d}:"
+                    f"{self.remaining % 60:02d}"
+                )
+            )
+
+            self.run_timer()
+            return
+
+        # УПРАЖНЕНИЕ ЗАКОНЧЕНО
+
+        if self.plank_phase == "exercise":
+
+            winsound.MessageBeep(
+                winsound.MB_ICONASTERISK
+            )
+
+            self.plank_running = False
+            self.plank_phase = None
+            self.timer_id = None
+
+            self.timer_label.config(
+                text="ГОТОВО!"
+            )
+
+            self.plank_status.config(
+                text="Подтверди выполнение подхода",
+                fg=self.theme["accent"]
+            )
+
+            self.plank_button.config(
+                state="normal",
+                text="ВЫПОЛНЕНО",
+                bg="#244D45",
+                command=self.complete_plank
+            )
+
+    # ========================================================
+    # ЧАСТЬ 3.4 — ПОДТВЕРЖДЕНИЕ ПЛАНКИ
+    # ========================================================
+
+    def complete_plank(self):
+
+        if self.completed or self.closing:
+            return
+
+        if self.plank_running:
+            return
+
+        level = self.current_level()
+
+        if self.plank_done >= level["plank_sets"]:
+            return
+
+        self.plank_done += 1
+
+        winsound.MessageBeep(
+            winsound.MB_OK
+        )
+
+        self.plank_counter.config(
+            text=f"{self.plank_done} / {level['plank_sets']}"
+        )
+
+        if self.plank_done < level["plank_sets"]:
+
+            self.timer_label.config(
+                text=(
+                    f"{level['plank_sec'] // 60:02d}:"
+                    f"{level['plank_sec'] % 60:02d}"
+                )
+            )
+
+            self.plank_status.config(
+                text="Подход завершён. Отдохни.",
+                fg=self.theme["accent"]
+            )
+
+            self.plank_button.config(
+                text="СТАРТ",
+                state="normal",
+                bg=self.theme["button"],
+                command=self.start_plank
+            )
+
+        else:
+
+            self.timer_label.config(
+                text="ГОТОВО!"
+            )
+
+            self.plank_status.config(
+                text="ВСЕ ПОДХОДЫ ПЛАНКИ ЗАВЕРШЕНЫ!",
+                fg=self.theme["accent"]
+            )
+
+            self.plank_button.config(
+                text="ВСЁ ВЫПОЛНЕНО",
+                state="disabled",
+                bg="#244D45"
+            )
+
+        self.update_all()
+        self.check_workout_complete()
+
+    # ========================================================
+    # ЧАСТЬ 3.5 — ПРОВЕРКА ЗАВЕРШЕНИЯ
+    # ========================================================
+
+    def check_workout_complete(self):
+
+        if self.completed:
+            return
+
+        level = self.current_level()
+
+        if (
+            self.push_done >= level["push_sets"]
+            and self.plank_done >= level["plank_sets"]
+        ):
+
+            self.finish_workout()
+
+    # ========================================================
+    # ПОЛНОЕ ЗАВЕРШЕНИЕ ТРЕНИРОВКИ
+    # ========================================================
+
+    def finish_workout(self):
+
+        if self.completed:
+            return
+
+        self.completed = True
+
+        # Стрик обновляется RPG-слоем по календарным дням.
+
+        # Увеличиваем число тренировок на ступени
+
+        self.completed_on_level += 1
+
+        self.data["streak"] = self.streak
+
+        self.data["completed_on_level"] = (
+            self.completed_on_level
+        )
+
+        self.data["last_workout"] = current_date()
+
+        # Сохраняем историю
+
+        history = self.data.get("history", [])
+
+        history.append({
+            "date": current_date(),
+            "rank": self.rank_index,
+            "sublevel": self.sublevel_index + 1,
+            "rank_name": self.current_level()["rank_name"]
+        })
+
+        self.data["history"] = history[-500:]
+
+        saved = self.save_progress()
+        self._rpg_award_session()
+        saved = self.save_progress() and saved
+
+        # Звуковой сигнал
+
+        winsound.MessageBeep(
+            winsound.MB_ICONASTERISK
+        )
+
+        # Обновляем интерфейс
+
+        self.streak_label.config(
+            text=f"СТРИК: {self.streak} 🔥"
+        )
+
+        self.workout_title.config(
+            text="ТРЕНИРОВКА ЗАВЕРШЕНА!"
+        )
+
+        self.progress_label.config(
+            text="ВСЕ УПРАЖНЕНИЯ ВЫПОЛНЕНЫ!"
+        )
+
+        self.push_status.config(
+            text="ОТЖИМАНИЯ ЗАВЕРШЕНЫ!",
+            fg=self.theme["accent"]
+        )
+
+        self.plank_status.config(
+            text="ПЛАНКА ЗАВЕРШЕНА!",
+            fg=self.theme["accent"]
+        )
+
+        self.plank_button.config(
+            state="disabled"
+        )
+
+        # Проверяем сохранение
+
+        if not saved:
+            messagebox.showerror(
+                "Ошибка сохранения",
+                "Не удалось сохранить тренировку.\n"
+                "Проверь доступ к домашней папке."
+            )
+
+        # Проверяем необходимость повышения независимо от результата сохранения.
+        self.root.after(1000, self.show_repeat_offer)
+
+    # ========================================================
+    # ЧАСТЬ 3.6 — ПРЕДЛОЖЕНИЕ ПОВЫШЕНИЯ
+    # ========================================================
+
+    def show_promotion_offer(self):
+
+        if self.closing:
+            return
+
+        # Проверяем достижение последнего ранга
+
+        if (
+            self.rank_index == len(RANKS) - 1
+            and self.sublevel_index == 2
+        ):
+
+            self.show_olymp_completion()
+            return
+
+        window = tk.Toplevel(self.root)
+
+        window.title("DISCIPLINE - EVOLUTION")
+
+        window.configure(
+            bg=self.theme["bg"]
+        )
+
+        window.resizable(
+            False,
+            False
+        )
+
+        window.transient(self.root)
+        window.grab_set()
+
+        window.attributes(
+            "-topmost",
+            True
+        )
+
+        window.protocol(
+            "WM_DELETE_WINDOW",
+            lambda: self.decline_promotion(window)
+        )
+
+        width = 440
+        height = 330
+
+        x = (
+            self.root.winfo_screenwidth() - width
+        ) // 2
+
+        y = (
+            self.root.winfo_screenheight() - height
+        ) // 2
+
+        window.geometry(
+            f"{width}x{height}+{x}+{y}"
+        )
+
+        tk.Label(
+            window,
+            text="★",
+            font=("Segoe UI", 32, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["bg"]
+        ).pack(pady=(18, 0))
+
+        tk.Label(
+            window,
+            text="ГОТОВ ПАХАТЬ ДАЛЬШЕ?",
+            font=("Segoe UI", 19, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["bg"]
+        ).pack(pady=(8, 3))
+
+        tk.Label(
+            window,
+            text="УВЕЛИЧЕНИЕ НАГРУЗКИ",
+            font=("Segoe UI", 10, "bold"),
+            fg=self.theme["muted"],
+            bg=self.theme["bg"]
+        ).pack(pady=(0, 12))
+
+        # Вычисляем следующую ступень
+
+        next_rank = self.rank_index
+        next_sublevel = self.sublevel_index + 1
+
+        if next_sublevel >= 3:
+
+            next_rank += 1
+            next_sublevel = 0
+
+        next_level = get_level_data(
+            next_rank,
+            next_sublevel
+        )
+
+        tk.Label(
+            window,
+            text=(
+                f"Следующая ступень: "
+                f"{next_level['rank_name']}\n\n"
+                f"Отжимания: "
+                f"{next_level['push_sets']} x "
+                f"{next_level['push_reps']}\n"
+                f"Планка: "
+                f"{next_level['plank_sets']} x "
+                f"{next_level['plank_sec']} секунд"
+            ),
+            font=("Segoe UI", 10),
+            fg=self.theme["text"],
+            bg=self.theme["bg"],
+            justify="center"
+        ).pack(pady=(0, 15))
+
+        # КНОПКА ПОВЫШЕНИЯ
+
+        tk.Button(
+            window,
+            text="ДА!!",
+            command=lambda: self.accept_promotion(window),
+            font=("Segoe UI", 12, "bold"),
+            bg="#244D45",
+            fg="white",
+            activebackground="#326C5C",
+            activeforeground="white",
+            relief="flat",
+            padx=25,
+            pady=10,
+            cursor="hand2"
+        ).pack(
+            fill="x",
+            padx=45,
+            pady=4
+        )
+
+        # КНОПКА ОТКАЗА
+
+        tk.Button(
+            window,
+            text="ЕЩЁ НЕ ГОТОВ..",
+            command=lambda: self.decline_promotion(window),
+            font=("Segoe UI", 10, "bold"),
+            bg=self.theme["button"],
+            fg=self.theme["text"],
+            activebackground=self.theme["border"],
+            activeforeground=self.theme["text"],
+            relief="flat",
+            padx=20,
+            pady=9,
+            cursor="hand2"
+        ).pack(
+            fill="x",
+            padx=45,
+            pady=4
+        )
+
+        window.update_idletasks()
+        window.focus_force()
+
+    # ========================================================
+    # ЧАСТЬ 3.7 — ПРИНЯТИЕ ПОВЫШЕНИЯ
+    # ========================================================
+
+    def accept_promotion(self, window):
+
+        try:
+            window.grab_release()
+            window.destroy()
+        except tk.TclError:
+            pass
+
+        old_rank = self.rank_index
+        old_sublevel = self.sublevel_index
+
+        # Переход на следующую ступень
+
+        if self.sublevel_index < 2:
+
+            self.sublevel_index += 1
+
+        else:
+
+            self.rank_index += 1
+            self.sublevel_index = 0
+
+        # Сбрасываем счётчик тренировок
+
+        self.completed_on_level = 0
+
+        self.next_offer = 3
+
+        self.data["offer_declines"] = 0
+
+        # Сохраняем лучший достигнутый ранг
+
+        self.data["best_rank"] = max(
+            int(self.data.get("best_rank", 0)),
+            self.rank_index
+        )
+
+        self.data["best_sublevel"] = self.sublevel_index
+
+        # Записываем достижение
+
+        history = self.data.get("history", [])
+
+        history.append({
+            "type": "rank_up",
+            "date": current_date(),
+            "old_rank": RANKS[old_rank]["name"],
+            "old_sublevel": old_sublevel + 1,
+            "new_rank": RANKS[self.rank_index]["name"],
+            "new_sublevel": self.sublevel_index + 1
+        })
+
+        self.data["history"] = history[-500:]
+
+        self.save_progress()
+
+        # Меняем цветовую тему
+
+        self.theme = self.current_theme()
+
+        self.show_rank_reward()
+
+    # ========================================================
+    # ЧАСТЬ 3.8 — ОТКАЗ ОТ ПОВЫШЕНИЯ
+    # ========================================================
+
+    def decline_promotion(self, window):
+
+        try:
+            window.grab_release()
+            window.destroy()
+        except tk.TclError:
+            pass
+
+        # Следующее предложение через 5 тренировок
+
+        self.next_offer = self.completed_on_level + 5
+
+        self.data["next_offer"] = self.next_offer
+
+        self.data["offer_declines"] = (
+            int(self.data.get("offer_declines", 0)) + 1
+        )
+
+        self.save_progress()
+
+        self.root.after(
+            500,
+            self.close_app
+        )
+
+    # ========================================================
+    # ЧАСТЬ 4.1 — ЭКРАН НАГРАДЫ
+    # ========================================================
+
+    def show_rank_reward(self):
+
+        if self.closing:
+            return
+
+        window = tk.Toplevel(self.root)
+
+        window.title("НОВЫЙ РАНГ!")
+
+        window.configure(
+            bg=self.theme["bg"]
+        )
+
+        window.geometry("460x340")
+        window.resizable(False, False)
+
+        window.transient(self.root)
+        window.grab_set()
+        window.attributes("-topmost", True)
+
+        window.protocol(
+            "WM_DELETE_WINDOW",
+            lambda: self.finish_reward_window(window)
+        )
+
+        tk.Label(
+            window,
+            text="★",
+            font=("Segoe UI", 48, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["bg"]
+        ).pack(pady=(20, 0))
+
+        tk.Label(
+            window,
+            text="НОВЫЙ РАНГ ОТКРЫТ!",
+            font=("Segoe UI", 15, "bold"),
+            fg=self.theme["text"],
+            bg=self.theme["bg"]
+        ).pack(pady=(5, 0))
+
+        tk.Label(
+            window,
+            text=RANKS[self.rank_index]["name"],
+            font=("Segoe UI", 27, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["bg"]
+        ).pack(pady=8)
+
+        level = self.current_level()
+
+        tk.Label(
+            window,
+            text=(
+                f"ПОДУРОВЕНЬ {self.sublevel_index + 1} / 3\n\n"
+                f"Отжимания: {level['push_sets']} x "
+                f"{level['push_reps']}\n"
+                f"Планка: {level['plank_sets']} x "
+                f"{level['plank_sec']} секунд"
+            ),
+            font=("Segoe UI", 11),
+            fg=self.theme["text"],
+            bg=self.theme["bg"],
+            justify="center"
+        ).pack(pady=8)
+
+        tk.Button(
+            window,
+            text="ПРОДОЛЖИТЬ",
+            command=lambda: self.finish_reward_window(window),
+            font=("Segoe UI", 11, "bold"),
+            bg=self.theme["button"],
+            fg=self.theme["text"],
+            activebackground=self.theme["accent"],
+            activeforeground="#10131C",
+            relief="flat",
+            padx=30,
+            pady=10,
+            cursor="hand2"
+        ).pack(pady=12)
+
+        window.update_idletasks()
+        window.focus_force()
+
+        winsound.MessageBeep(
+            winsound.MB_ICONASTERISK
+        )
+
+    # ========================================================
+    # ЧАСТЬ 4.2 — ЗАВЕРШЕНИЕ НАГРАДЫ
+    # ========================================================
+
+    def finish_reward_window(self, window):
+
+        try:
+            window.grab_release()
+            window.destroy()
+        except tk.TclError:
+            pass
+
+        self.close_app()
+
+    # ========================================================
+    # ЧАСТЬ 4.3 — ДОСТИЖЕНИЕ ОЛИМПА
+    # ========================================================
+
+    def show_olymp_completion(self):
+
+        window = tk.Toplevel(self.root)
+
+        window.title("DISCIPLINE - OLYMP")
+
+        window.configure(
+            bg=self.theme["bg"]
+        )
+
+        window.geometry("450x290")
+        window.resizable(False, False)
+
+        window.transient(self.root)
+        window.grab_set()
+        window.attributes("-topmost", True)
+
+        window.protocol(
+            "WM_DELETE_WINDOW",
+            lambda: self.finish_reward_window(window)
+        )
+
+        tk.Label(
+            window,
+            text="♛",
+            font=("Segoe UI", 44, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["bg"]
+        ).pack(pady=(20, 0))
+
+        tk.Label(
+            window,
+            text="ТЫ ДОШЁЛ ДО ВЕРШИНЫ!",
+            font=("Segoe UI", 19, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["bg"]
+        ).pack(pady=10)
+
+        tk.Label(
+            window,
+            text=(
+                "РАНГ ОЛИМП ПОЛНОСТЬЮ ПРОЙДЕН.\n"
+                "Это серьёзное достижение!"
+            ),
+            font=("Segoe UI", 11),
+            fg=self.theme["text"],
+            bg=self.theme["bg"],
+            justify="center"
+        ).pack(pady=8)
+
+        tk.Button(
+            window,
+            text="ЗАВЕРШИТЬ",
+            command=lambda: self.finish_reward_window(window),
+            font=("Segoe UI", 11, "bold"),
+            bg=self.theme["button"],
+            fg=self.theme["text"],
+            relief="flat",
+            padx=25,
+            pady=10
+        ).pack(pady=15)
+
+    # ========================================================
+    # ЧАСТЬ 4.4 — ВОЗВРАТ ФОКУСА
+    # ========================================================
+
+    def on_focus_out(self, event):
+
+        if self.closing:
+            return
+
+        self.root.after(
+            200,
+            self.restore_focus
+        )
+
+    def restore_focus(self):
+
+        if self.closing:
+            return
+
+        try:
+
+            if not self.root.winfo_exists():
+                return
+
+            focused = self.root.focus_get()
+
+            if focused is not None:
+                return
+
+            self.root.lift()
+            self.root.focus_force()
+
+        except tk.TclError:
+            pass
+
+    # ========================================================
+    # ЧАСТЬ 4.5 — ЗАКРЫТИЕ ПРОГРАММЫ
+    # ========================================================
+
+    def close_app(self):
+
+        if self.closing:
+            return
+
+        self.closing = True
+
+        # Останавливаем таймер
+
+        if self.timer_id is not None:
+
+            try:
+                self.root.after_cancel(
+                    self.timer_id
+                )
+            except tk.TclError:
+                pass
+
+            self.timer_id = None
+
+        # Сохраняем прогресс
+
+        try:
+            self.save_progress()
+        except Exception:
+            pass
+
+        # Освобождаем сокет
+
+        try:
+            self.lock_socket.close()
+        except OSError:
+            pass
+
+        # Закрываем окно
+
+        try:
+            self.root.destroy()
+        except tk.TclError:
+            pass
+
+    # ========================================================
+    # ПОВТОРНАЯ ТРЕНИРОВКА
+    # ========================================================
+
+    def show_repeat_offer(self):
+
+        if self.closing:
+            return
+
+        window = tk.Toplevel(self.root)
+
+        window.title("DISCIPLINE")
+        window.configure(bg=self.theme["bg"])
+        window.geometry("420x280")
+        window.resizable(False, False)
+
+        window.transient(self.root)
+        window.grab_set()
+        window.attributes("-topmost", True)
+
+        window.protocol(
+            "WM_DELETE_WINDOW",
+            lambda: self.finish_repeat_window(window)
+        )
+
+        tk.Label(
+            window,
+            text="ЕЩЁ РАЗОК?",
+            font=("Segoe UI", 23, "bold"),
+            fg=self.theme["accent"],
+            bg=self.theme["bg"]
+        ).pack(pady=(30, 8))
+
+        tk.Label(
+            window,
+            text="Ты уже сделал большую работу!",
+            font=("Segoe UI", 11),
+            fg=self.theme["muted"],
+            bg=self.theme["bg"]
+        ).pack(pady=(0, 20))
+
+        tk.Button(
+            window,
+            text="🔥 РАБОТАЕМ!",
+            command=lambda: self.repeat_workout(window),
+            font=("Segoe UI", 12, "bold"),
+            bg="#245B48",
+            fg="white",
+            relief="flat",
+            pady=12
+        ).pack(fill="x", padx=45, pady=5)
+
+        tk.Button(
+            window,
+            text="НА СЕГОДНЯ ВСЁ",
+            command=lambda: self.finish_repeat_window(window),
+            font=("Segoe UI", 11, "bold"),
+            bg=self.theme["button"],
+            fg=self.theme["text"],
+            relief="flat",
+            pady=10
+        ).pack(fill="x", padx=45, pady=5)
+
+        window.focus_force()
+
+    # ========================================================
+    # ПОВТОРНЫЙ ЗАПУСК УПРАЖНЕНИЙ
+    # ========================================================
+
+    def repeat_workout(self, window):
+
+        try:
+            window.grab_release()
+            window.destroy()
+        except tk.TclError:
+            pass
+
+        # Сбрасываем только текущие подходы.
+        # Стрик и история остаются прежними.
+
+        self.completed = False
+
+        self.push_done = 0
+        self.plank_done = 0
+
+        self.plank_running = False
+        self.plank_phase = None
+        self.remaining = 0
+        self.timer_id = None
+
+        level = self.current_level()
+
+        self.timer_label.config(
+            text=(
+                f"{level['plank_sec'] // 60:02d}:"
+                f"{level['plank_sec'] % 60:02d}"
+            )
+        )
+
+        self.plank_status.config(
+            text="Готов к первому подходу",
+            fg=self.theme["muted"]
+        )
+
+        self.plank_button.config(
+            text="СТАРТ",
+            state="normal",
+            bg=self.theme["button"],
+            command=self.start_plank
+        )
+
+        self.workout_title.config(
+            text="СНАЧАЛА ДЕЛО. ПОТОМ ОТДЫХ."
+        )
+
+        self.refresh_push_buttons()
+        self.update_all()
+
+    # ========================================================
+    # ЗАВЕРШЕНИЕ ПОВТОРНОГО ПРЕДЛОЖЕНИЯ
+    # ========================================================
+
+    def finish_repeat_window(self, window):
+
+        try:
+            window.grab_release()
+            window.destroy()
+        except tk.TclError:
+            pass
+
+        # Предложение повышения показываем,
+        # если подошёл срок.
+
+        if self.completed_on_level >= self.next_offer:
+
+            self.show_promotion_offer()
+
+        else:
+
+            self.close_app()
+
+    # ========================================================
+    # ПОЛНЫЙ СБРОС DISCIPLINE
+    # ========================================================
+
+    def reset_progress(self):
+
+        if self.closing:
+            return
+
+        answer = messagebox.askyesno(
+            "НАЧАТЬ С НУЛЯ?",
+            "Ты действительно хочешь сбросить ВСЁ?\n\n"
+            "• Стрик\n"
+            "• Ранг и подуровень\n"
+            "• Все достижения\n"
+            "• Историю тренировок\n"
+            "• Прогресс сложности\n\n"
+            "Это действие нельзя отменить!"
+        )
+
+        if not answer:
+            return
+
+        # Останавливаем таймер
+
+        if self.timer_id is not None:
+
+            try:
+                self.root.after_cancel(
+                    self.timer_id
+                )
+            except tk.TclError:
+                pass
+
+            self.timer_id = None
+
+        # Возвращаем начальный ранг
+
+        self.rank_index = 0
+        self.sublevel_index = 0
+
+        # Обнуляем стрик и достижения
+
+        self.streak = 0
+        self.completed_on_level = 0
+
+        self.next_offer = 3
+
+        self.push_done = 0
+        self.plank_done = 0
+
+        self.completed = False
+
+        self.plank_running = False
+        self.plank_phase = None
+        self.remaining = 0
+
+        # Сбрасываем сохранённые данные
+
+        self.data["streak"] = 0
+        self.data["best_rank"] = 0
+        self.data["best_sublevel"] = 0
+        self.data["completed_on_level"] = 0
+        self.data["next_offer"] = 3
+        self.data["offer_declines"] = 0
+        self.data["history"] = []
+
+        self.data["last_workout"] = None
+        for key, value in {
+            "rpg_xp": 0, "rpg_total_workouts": 0,
+            "rpg_best_pushups": 0, "rpg_best_plank": 0,
+            "rpg_strength_xp": 0, "rpg_endurance_xp": 0,
+            "rpg_balance_xp": 0, "rpg_daily_claimed": [],
+            "rpg_achievements": [], "rpg_last_workout_day": "",
+            "rpg_daily_date": ""
+        }.items():
+            self.data[key] = value
+        self.rpg_xp = 0
+        self.rpg_character = "Путник"
+        self.rpg_branch = "Баланс"
+        self.data["rpg_character"] = "Путник"
+        self.data["rpg_branch"] = "Баланс"
+
+        # Обновляем тему
+
+        self.theme = self.current_theme()
+
+        # Сохраняем изменения
+
+        if not self.save_progress():
+
+            messagebox.showerror(
+                "Ошибка",
+                "Не удалось сохранить сброс."
+            )
+
+            return
+
+        # Обновляем интерфейс
+
+        self.workout_title.config(
+            text="НОВЫЙ ПУТЬ НАЧИНАЕТСЯ!"
+        )
+
+        self.timer_label.config(
+            text="01:00"
+        )
+
+        self.plank_status.config(
+            text="Готов к первому подходу",
+            fg=self.theme["muted"]
+        )
+
+        self.plank_button.config(
+            text="СТАРТ",
+            state="normal",
+            command=self.start_plank,
+            bg=self.theme["button"]
+        )
+
+        self.refresh_push_buttons()
+        self.update_all()
+        self._rpg_update_panel()
+
+        winsound.MessageBeep(
+            winsound.MB_OK
+        )
+
+        messagebox.showinfo(
+            "DISCIPLINE",
+            "Прогресс полностью сброшен!\n\n"
+            "Твой путь начинается заново. 🔥"
+        )
+
+
+
+# ============================================================
+# RPG EXPANSION — REAL-LIFE PROGRESSION LAYER
+# ============================================================
+
+import math
+import time
+from datetime import date, timedelta
+
+RPG_ACCENT = "#A78BFA"
+RPG_CYAN = "#67E8F9"
+RPG_BG = "#0B1020"
+
+
+def _rpg_prepare_data(self):
+    """Мягкая миграция: старые сохранения остаются совместимыми."""
+    defaults = {
+        "rpg_xp": 0,
+        "rpg_character": "Путник",
+        "rpg_branch": "Баланс",
+        "rpg_strength_xp": 0,
+        "rpg_endurance_xp": 0,
+        "rpg_balance_xp": 0,
+        "rpg_total_workouts": 0,
+        "rpg_best_pushups": 0,
+        "rpg_best_plank": 0,
+        "rpg_daily_date": "",
+        "rpg_daily_claimed": [],
+        "rpg_achievements": [],
+        "rpg_last_workout_day": "",
+    }
+    for key, value in defaults.items():
+        self.data.setdefault(key, value)
+    self.data["rpg_daily_claimed"] = self.data.get("rpg_daily_claimed") or []
+    self.data["rpg_achievements"] = self.data.get("rpg_achievements") or []
+    self.rpg_xp = max(0, int(self.data.get("rpg_xp", 0)))
+    self.rpg_level = self.rpg_xp // 100 + 1
+    self.rpg_character = str(self.data.get("rpg_character", "Путник"))[:24]
+    self.rpg_branch = self.data.get("rpg_branch", "Баланс")
+    if self.rpg_branch not in ("Сила", "Выносливость", "Баланс"):
+        self.rpg_branch = "Баланс"
+    if not self.data.get("rpg_last_workout_day") and self.data.get("last_workout"):
+        try:
+            old_stamp = datetime.strptime(
+                str(self.data["last_workout"]), "%d.%m.%Y %H:%M"
+            )
+            self.data["rpg_last_workout_day"] = old_stamp.date().isoformat()
+        except (ValueError, TypeError):
+            pass
+    self.rpg_daily_date = date.today().isoformat()
+    self._rpg_refresh_daily()
+
+
+def _rpg_refresh_daily(self):
+    # Задания меняются по календарной дате, а не по внутриигровому таймеру.
+    self.rpg_daily_date = date.today().isoformat()
+    if self.data.get("rpg_daily_date") != self.rpg_daily_date:
+        self.data["rpg_daily_date"] = self.rpg_daily_date
+        self.data["rpg_daily_claimed"] = []
+
+
+def _rpg_build_panel(self):
+    panel = tk.Frame(
+        self.main, bg="#17152B",
+        highlightbackground="#51427A", highlightthickness=1
+    )
+    panel.pack(fill="x", pady=(0, 8))
+    left = tk.Frame(panel, bg="#17152B")
+    left.pack(side="left", fill="x", expand=True, padx=12, pady=7)
+    self.rpg_avatar_label = tk.Label(
+        left, text="◈", font=("Segoe UI", 19, "bold"),
+        fg=RPG_ACCENT, bg="#17152B"
+    )
+    self.rpg_avatar_label.pack(side="left", padx=(0, 9))
+    info = tk.Frame(left, bg="#17152B")
+    info.pack(side="left", fill="x", expand=True)
+    self.rpg_name_label = tk.Label(
+        info, text="", font=("Segoe UI", 10, "bold"),
+        fg="#F4F0FF", bg="#17152B", anchor="w"
+    )
+    self.rpg_name_label.pack(anchor="w")
+    self.rpg_xp_label = tk.Label(
+        info, text="", font=("Segoe UI", 9),
+        fg="#C4B5FD", bg="#17152B", anchor="w"
+    )
+    self.rpg_xp_label.pack(anchor="w")
+    self.rpg_xp_canvas = tk.Canvas(
+        info, height=6, bg="#30294A", highlightthickness=0
+    )
+    self.rpg_xp_canvas.pack(fill="x", pady=(4, 0))
+    self.rpg_xp_canvas.bind("<Configure>", lambda e: self._rpg_draw_xp())
+    tk.Button(
+        panel, text="ПЕРСОНАЖ  /  RPG",
+        command=self.rpg_open_profile,
+        font=("Segoe UI", 9, "bold"),
+        bg="#37305A", fg="#F4F0FF",
+        activebackground="#51427A", activeforeground="white",
+        relief="flat", padx=13, pady=9, cursor="hand2"
+    ).pack(side="right", padx=10, pady=8)
+    self._rpg_update_panel()
+
+
+def _rpg_draw_xp(self):
+    if not hasattr(self, "rpg_xp_canvas"):
+        return
+    c = self.rpg_xp_canvas
+    c.delete("all")
+    w = max(1, c.winfo_width())
+    progress = self.rpg_xp % 100
+    c.create_rectangle(0, 0, w, 6, fill="#30294A", outline="")
+    c.create_rectangle(0, 0, w * progress / 100, 6, fill=RPG_ACCENT, outline="")
+
+
+def _rpg_update_panel(self):
+    if not hasattr(self, "rpg_name_label"):
+        return
+    self.rpg_level = self.rpg_xp // 100 + 1
+    self.rpg_name_label.config(
+        text=f"{self.rpg_character}   •   УРОВЕНЬ {self.rpg_level}   •   ВЕТКА: {self.rpg_branch.upper()}"
+    )
+    self.rpg_xp_label.config(
+        text=f"{self.rpg_xp % 100} / 100 XP до следующего уровня  |  Всего: {self.rpg_xp} XP"
+    )
+    self._rpg_draw_xp()
+
+
+def _rpg_toast(self, title, detail):
+    try:
+        win = tk.Toplevel(self.root)
+        win.overrideredirect(True)
+        win.attributes("-topmost", True)
+        win.configure(bg="#211B3A")
+        width, height = 390, 92
+        x = self.root.winfo_rootx() + max(20, self.root.winfo_width() - width - 25)
+        y = self.root.winfo_rooty() + 85
+        win.geometry(f"{width}x{height}+{x}+{y}")
+        tk.Label(
+            win, text=title, font=("Segoe UI", 14, "bold"),
+            fg="#D8B4FE", bg="#211B3A"
+        ).pack(anchor="w", padx=16, pady=(12, 2))
+        tk.Label(
+            win, text=detail, font=("Segoe UI", 9),
+            fg="#F5F3FF", bg="#211B3A"
+        ).pack(anchor="w", padx=16)
+        win.after(2600, win.destroy)
+    except tk.TclError:
+        pass
+
+
+def _rpg_award_session(self):
+    self._rpg_refresh_daily()
+    level = self.current_level()
+    push_volume = int(level["push_sets"] * level["push_reps"])
+    plank_volume = int(level["plank_sets"] * level["plank_sec"])
+    today = date.today()
+    today_s = today.isoformat()
+    last_day = self.data.get("rpg_last_workout_day", "")
+
+    # Серия считается по дням, не по количеству тренировок за день.
+    if last_day != today_s:
+        try:
+            yesterday = (today - timedelta(days=1)).isoformat()
+        except Exception:
+            yesterday = ""
+        if last_day == today_s:
+            pass
+        elif last_day == yesterday:
+            self.streak = max(1, self.streak + 1)
+        else:
+            self.streak = 1
+        self.data["rpg_last_workout_day"] = today_s
+
+    base_xp = 50
+    streak_bonus = min(self.streak, 7) * 5
+    earned = base_xp + streak_bonus
+    old_level = self.rpg_xp // 100 + 1
+    self.rpg_xp += earned
+    new_level = self.rpg_xp // 100 + 1
+    self.data["rpg_xp"] = self.rpg_xp
+    self.data["rpg_total_workouts"] = int(self.data.get("rpg_total_workouts", 0)) + 1
+
+    # Ветви получают очки только за реально выполненную программу.
+    self.data["rpg_strength_xp"] = int(self.data.get("rpg_strength_xp", 0)) + push_volume
+    self.data["rpg_endurance_xp"] = int(self.data.get("rpg_endurance_xp", 0)) + plank_volume
+    self.data["rpg_balance_xp"] = int(self.data.get("rpg_balance_xp", 0)) + 10
+
+    self.data["rpg_best_pushups"] = max(
+        int(self.data.get("rpg_best_pushups", 0)), push_volume
+    )
+    self.data["rpg_best_plank"] = max(
+        int(self.data.get("rpg_best_plank", 0)), plank_volume
+    )
+
+    # Три ежедневных задания являются частями назначенной программы,
+    # а не дополнительными объёмами сверх неё.
+    claimed = set(self.data.get("rpg_daily_claimed", []))
+    daily_rewards = []
+    for key, label, reward in (
+        ("session", "Выполнить план тренировки", 30),
+        ("push", "Завершить назначенные подходы отжиманий", 15),
+        ("plank", "Завершить назначенные подходы планки", 15),
+    ):
+        if key not in claimed:
+            claimed.add(key)
+            self.rpg_xp += reward
+            daily_rewards.append(f"{label}: +{reward} XP")
+    self.data["rpg_daily_claimed"] = sorted(claimed)
+    self.data["rpg_xp"] = self.rpg_xp
+
+    achievements = set(self.data.get("rpg_achievements", []))
+    newly = []
+    for key, condition, label in (
+        ("first", self.data["rpg_total_workouts"] >= 1, "Первый шаг"),
+        ("five", self.data["rpg_total_workouts"] >= 5, "Пять тренировок"),
+        ("streak3", self.streak >= 3, "Серия из трёх дней"),
+        ("push500", self.data["rpg_best_pushups"] >= 500, "Сила воли"),
+        ("plank300", self.data["rpg_best_plank"] >= 300, "Стальной корпус"),
+    ):
+        if condition and key not in achievements:
+            achievements.add(key)
+            newly.append(label)
+    self.data["rpg_achievements"] = sorted(achievements)
+
+    # История содержит объём фактически назначенной и завершённой сессии.
+    hist = self.data.get("history", [])
+    if hist and isinstance(hist[-1], dict) and hist[-1].get("date"):
+        hist[-1]["pushups_total"] = push_volume
+        hist[-1]["plank_seconds_total"] = plank_volume
+        hist[-1]["xp_earned"] = earned
+    self.save_progress()
+    self.rpg_xp = int(self.data["rpg_xp"])
+    self._rpg_update_panel()
+    detail = f"+{earned} XP за тренировку"
+    if daily_rewards:
+        detail += "  •  ежедневные награды: +" + str(sum(
+            int(x.split("+")[1].split()[0]) for x in daily_rewards
+        )) + " XP"
+    self._rpg_toast("ТРЕНИРОВКА ЗАСЧИТАНА", detail)
+    if new_level > old_level:
+        self.root.after(500, lambda: self._rpg_toast(
+            "НОВЫЙ УРОВЕНЬ!", f"Персонаж достиг уровня {new_level}"
+        ))
+    if newly:
+        self.root.after(850, lambda: self._rpg_toast(
+            "НОВОЕ ДОСТИЖЕНИЕ", " • ".join(newly)
+        ))
+    if hasattr(self, "streak_label"):
+        self.streak_label.config(text=f"СТРИК: {self.streak} 🔥")
+
+
+def _rpg_open_profile(self):
+    win = tk.Toplevel(self.root)
+    win.title("DISCIPLINE • CHARACTER")
+    win.configure(bg=RPG_BG)
+    win.geometry("620x650")
+    win.minsize(540, 560)
+    win.transient(self.root)
+    win.grab_set()
+
+    def heading(text):
+        tk.Label(
+            win, text=text, font=("Segoe UI", 11, "bold"),
+            fg="#C4B5FD", bg=RPG_BG
+        ).pack(anchor="w", padx=22, pady=(13, 3))
+
+    tk.Label(
+        win, text="◈  CHARACTER STATUS",
+        font=("Segoe UI", 19, "bold"), fg="#EDE9FE", bg=RPG_BG
+    ).pack(anchor="w", padx=22, pady=(18, 4))
+    tk.Label(
+        win, text=f"Уровень {self.rpg_level}  •  {self.rpg_xp} XP  •  {self.rpg_branch}",
+        font=("Segoe UI", 10), fg=RPG_CYAN, bg=RPG_BG
+    ).pack(anchor="w", padx=22)
+
+    heading("ИМЯ ПЕРСОНАЖА")
+    name_var = tk.StringVar(value=self.rpg_character)
+    name_entry = tk.Entry(
+        win, textvariable=name_var, font=("Segoe UI", 11),
+        bg="#1B2340", fg="white", insertbackground="white",
+        relief="flat"
+    )
+    name_entry.pack(fill="x", padx=22, ipady=7)
+
+    heading("ВЫБЕРИ ВЕТКУ СПЕЦИАЛИЗАЦИИ")
+    allowed_branches = ("Сила", "Выносливость", "Баланс")
+    initial_branch = self.rpg_branch if self.rpg_branch in allowed_branches else "Баланс"
+    branch_var = tk.StringVar(value=initial_branch)
+    branch_frame = tk.Frame(win, bg=RPG_BG)
+    branch_frame.pack(fill="x", padx=18)
+
+    branch_buttons = {}
+
+    def select_branch(selected):
+        branch_var.set(selected)
+        for name, button in branch_buttons.items():
+            button.configure(
+                bg="#51427A" if name == selected else "#1B2340",
+                activebackground="#6D5AA6" if name == selected else "#303858",
+                relief="sunken" if name == selected else "flat"
+            )
+
+    for branch, desc in (
+        ("Сила", "Фокус на отжиманиях"),
+        ("Выносливость", "Фокус на планке"),
+        ("Баланс", "Развитие обоих направлений"),
+    ):
+        box = tk.Frame(branch_frame, bg="#1B2340", padx=7, pady=7)
+        box.pack(side="left", fill="both", expand=True, padx=4)
+        button = tk.Button(
+            box, text=branch,
+            command=lambda value=branch: select_branch(value),
+            bg="#51427A" if branch == initial_branch else "#1B2340",
+            fg="#F4F0FF", activebackground="#6D5AA6",
+            activeforeground="white", relief="sunken" if branch == initial_branch else "flat",
+            font=("Segoe UI", 10, "bold"), cursor="hand2",
+            padx=5, pady=6
+        )
+        button.pack(fill="x")
+        branch_buttons[branch] = button
+        tk.Label(
+            box, text=desc, bg="#1B2340", fg="#B8B3CC",
+            font=("Segoe UI", 8), wraplength=135
+        ).pack(anchor="w", pady=(5, 0))
+
+    heading("РЕАЛЬНЫЕ ПОКАЗАТЕЛИ")
+    total = int(self.data.get("rpg_total_workouts", 0))
+    stats = (
+        f"Завершённых тренировок: {total}\n"
+        f"Лучший объём отжиманий за одну тренировку: {self.data.get('rpg_best_pushups', 0)}\n"
+        f"Суммарное время планки за одну тренировку: {self.data.get('rpg_best_plank', 0)} сек.\n"
+        f"Серия тренировочных дней: {self.streak}"
+    )
+    tk.Label(
+        win, text=stats, justify="left", font=("Segoe UI", 10),
+        fg="#E5E7EB", bg=RPG_BG
+    ).pack(anchor="w", padx=22, pady=3)
+
+    heading("ВЕТКИ РАЗВИТИЯ")
+    for title, key, color in (
+        ("СИЛА", "rpg_strength_xp", "#F472B6"),
+        ("ВЫНОСЛИВОСТЬ", "rpg_endurance_xp", "#67E8F9"),
+        ("БАЛАНС", "rpg_balance_xp", "#A78BFA"),
+    ):
+        value = int(self.data.get(key, 0))
+        row = tk.Frame(win, bg=RPG_BG)
+        row.pack(fill="x", padx=22, pady=2)
+        tk.Label(
+            row, text=f"{title}: {value}", width=25, anchor="w",
+            fg="#E5E7EB", bg=RPG_BG, font=("Segoe UI", 9)
+        ).pack(side="left")
+        bar = tk.Canvas(row, height=8, bg="#25233B", highlightthickness=0)
+        bar.pack(side="left", fill="x", expand=True)
+        bar.bind("<Configure>", lambda e, c=bar, v=value, col=color: (
+            c.delete("all"),
+            c.create_rectangle(0, 0, e.width * min(1, v / 1000), 8, fill=col, outline="")
+        ))
+
+
+    heading("ГРАФИК РАЗВИТИЯ")
+    chart = tk.Canvas(
+        win, height=112, bg="#11182D",
+        highlightthickness=1, highlightbackground="#303858"
+    )
+    chart.pack(fill="x", padx=22, pady=(3, 5))
+    workout_points = [
+        item for item in self.data.get("history", [])
+        if isinstance(item, dict) and "pushups_total" in item
+    ][-12:]
+
+    def draw_chart(_event=None):
+        chart.delete("all")
+        cw = max(10, chart.winfo_width())
+        ch = max(10, chart.winfo_height())
+        chart.create_line(28, ch - 20, cw - 10, ch - 20, fill="#46506D")
+        chart.create_text(8, 12, text="объём", anchor="w", fill="#A5B4FC",
+                          font=("Segoe UI", 7))
+        if not workout_points:
+            chart.create_text(cw / 2, ch / 2,
+                              text="График появится после первой RPG-тренировки",
+                              fill="#AAB1C5", font=("Segoe UI", 9))
+            return
+        vals = [int(p.get("pushups_total", 0)) for p in workout_points]
+        vmax = max(1, max(vals))
+        x0, x1 = 34, cw - 18
+        y0, y1 = ch - 22, 18
+        coords = []
+        for i, val in enumerate(vals):
+            x = x0 if len(vals) == 1 else x0 + (x1 - x0) * i / (len(vals) - 1)
+            y = y0 - (y0 - y1) * val / vmax
+            coords.append((x, y))
+        if len(coords) > 1:
+            for a, b in zip(coords, coords[1:]):
+                chart.create_line(*a, *b, fill="#A78BFA", width=2)
+        for x, y in coords:
+            chart.create_oval(x-3, y-3, x+3, y+3, fill="#67E8F9", outline="")
+        chart.create_text(34, ch - 8, text="старые", anchor="w",
+                          fill="#929BB3", font=("Segoe UI", 7))
+        chart.create_text(cw - 18, ch - 8, text="новые", anchor="e",
+                          fill="#929BB3", font=("Segoe UI", 7))
+    chart.bind("<Configure>", draw_chart)
+    draw_chart()
+
+    heading("ЕЖЕДНЕВНЫЕ ЗАДАНИЯ")
+    claimed = set(self.data.get("rpg_daily_claimed", []))
+    for key, label in (
+        ("session", "Выполнить план тренировки  (+30 XP)"),
+        ("push", "Завершить назначенные отжимания  (+15 XP)"),
+        ("plank", "Завершить назначенную планку  (+15 XP)"),
+    ):
+        mark = "✓" if key in claimed else "○"
+        tk.Label(
+            win, text=f"{mark}  {label}", font=("Segoe UI", 9),
+            fg="#86EFAC" if key in claimed else "#D1D5DB",
+            bg=RPG_BG
+        ).pack(anchor="w", padx=24, pady=1)
+
+    heading("ДОСТИЖЕНИЯ")
+    names = {
+        "first": "Первый шаг", "five": "Пять тренировок",
+        "streak3": "Серия из трёх дней", "push500": "Сила воли",
+        "plank300": "Стальной корпус"
+    }
+    unlocked = [names[x] for x in self.data.get("rpg_achievements", []) if x in names]
+    tk.Label(
+        win, text="  •  ".join(unlocked) if unlocked else "Пока нет — всё впереди.",
+        font=("Segoe UI", 9), fg="#FDE68A", bg=RPG_BG,
+        wraplength=560, justify="left"
+    ).pack(anchor="w", padx=22, pady=(2, 8))
+
+    def save_character():
+        name = name_var.get().strip()[:24] or "Путник"
+        self.rpg_character = name
+        self.rpg_branch = branch_var.get()
+        self.data["rpg_character"] = name
+        self.data["rpg_branch"] = self.rpg_branch
+        self.save_progress()
+        self._rpg_update_panel()
+        win.destroy()
+
+    tk.Button(
+        win, text="СОХРАНИТЬ ПЕРСОНАЖА",
+        command=save_character, bg="#51427A", fg="white",
+        activebackground="#6D5AA6", relief="flat",
+        font=("Segoe UI", 10, "bold"), padx=15, pady=10
+    ).pack(pady=(8, 15))
+
+
+# Подключаем RPG-слой к существующей программе, не переписывая её основу.
+WorkoutApp._rpg_prepare_data = _rpg_prepare_data
+WorkoutApp._rpg_refresh_daily = _rpg_refresh_daily
+WorkoutApp.build_rpg_panel = _rpg_build_panel
+WorkoutApp._rpg_draw_xp = _rpg_draw_xp
+WorkoutApp._rpg_update_panel = _rpg_update_panel
+WorkoutApp._rpg_toast = _rpg_toast
+WorkoutApp._rpg_award_session = _rpg_award_session
+WorkoutApp.rpg_open_profile = _rpg_open_profile
+
+
+
+
+def _rpg_run_timer(self):
+    """Таймер по monotonic clock: реальное время, без ускорения из-за лагов UI."""
+    if self.closing:
+        return
+    deadline = getattr(self, "_rpg_timer_deadline", None)
+    if deadline is None:
+        deadline = time.monotonic() + max(0, self.remaining)
+        self._rpg_timer_deadline = deadline
+    self.remaining = max(0, int(math.ceil(deadline - time.monotonic())))
+
+    if self.remaining > 0:
+        self.timer_label.config(
+            text=f"{self.remaining // 60:02d}:{self.remaining % 60:02d}"
+        )
+        self.timer_id = self.root.after(200, self.run_timer)
+        return
+
+    if self.plank_phase == "prepare":
+        winsound.MessageBeep(winsound.MB_OK)
+        level = self.current_level()
+        self.plank_phase = "exercise"
+        self.remaining = level["plank_sec"]
+        self._rpg_timer_deadline = time.monotonic() + self.remaining
+        self.plank_status.config(
+            text="ДЕРЖИ ПЛАНКУ! Время идёт в реальном темпе.",
+            fg=self.theme["accent"]
+        )
+        self.timer_label.config(
+            text=f"{self.remaining // 60:02d}:{self.remaining % 60:02d}"
+        )
+        self.timer_id = self.root.after(200, self.run_timer)
+        return
+
+    if self.plank_phase == "exercise":
+        winsound.MessageBeep(winsound.MB_ICONASTERISK)
+        self.plank_running = False
+        self.plank_phase = None
+        self.timer_id = None
+        self._rpg_timer_deadline = None
+        self.timer_label.config(text="ГОТОВО!")
+        self.plank_status.config(
+            text="Подтверди выполнение подхода",
+            fg=self.theme["accent"]
+        )
+        self.plank_button.config(
+            state="normal",
+            text="ВЫПОЛНЕНО",
+            bg="#244D45",
+            command=self.complete_plank
+        )
+
+
+WorkoutApp.run_timer = _rpg_run_timer
+
+# ============================================================
+# ЧАСТЬ 4.6 — ЗАПУСК ПРОГРАММЫ
+# ============================================================
+
+if __name__ == "__main__":
+
+    app_socket = socket.socket(
+        socket.AF_INET,
+        socket.SOCK_STREAM
+    )
+
+    try:
+
+        app_socket.bind(
+            (HOST, PORT)
+        )
+
+        app_socket.listen(1)
+        app_socket.setblocking(False)
+
+    except OSError:
+
+        app_socket.close()
+
+        error_root = tk.Tk()
+        error_root.withdraw()
+
+        messagebox.showinfo(
+            "DISCIPLINE уже запущена",
+            "Другая копия программы уже работает."
+        )
+
+        error_root.destroy()
+
+        raise SystemExit
+
+    root = tk.Tk()
+
+    try:
+
+        app = WorkoutApp(
+            root,
+            app_socket
+        )
+
+        root.mainloop()
+
+    finally:
+
+        try:
+            app_socket.close()
+        except OSError:
+            pass
